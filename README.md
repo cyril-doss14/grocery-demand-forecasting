@@ -27,7 +27,31 @@ make test
 ## Results
 
 <!-- RESULTS:START -->
-_Run `make run` to fill this section with your numbers._
+### Results
+
+Last 28 days held out, forecasting 16 days ahead (only sales at least 16 days old are used as features).
+
+| model          |   rmsle |   wape |   fill_rate |   units_short |   units_over |        cost |
+|:---------------|--------:|-------:|------------:|--------------:|-------------:|------------:|
+| Seasonal naive |   0.596 |  0.198 |       0.911 |   2092953.903 |  2555023.086 | 3114963.137 |
+| LightGBM       |   0.292 |  0.129 |       0.935 |   1516733.947 |  1506582.083 | 2119366.780 |
+
+Ordering exactly the forecast, with a lost sale costing 1 unit of margin and leftover stock 0.4: LightGBM cuts the cost by **32.0%** against the seasonal naive.
+
+Best and worst product families (WAPE):
+
+| family                     |   wape_naive |   wape_lgbm |
+|:---------------------------|-------------:|------------:|
+| PRODUCE                    |        0.124 |       0.089 |
+| GROCERY I                  |        0.183 |       0.092 |
+| DAIRY                      |        0.151 |       0.115 |
+| HOME APPLIANCES            |        2.300 |       0.503 |
+| BOOKS                      |        2.773 |       0.612 |
+| SCHOOL AND OFFICE SUPPLIES |        0.971 |       0.765 |
+
+![forecast](results/forecast.png)
+
+Verified on the full 3,000,888-row Corporación Favorita training file. Four tests passed. This is a rolling 16-day-ahead backtest over the final 28 days. The cost is simulated using the stated assumptions.
 <!-- RESULTS:END -->
 
 ## Why the cost view
