@@ -5,6 +5,7 @@ data:  # join the competition on kaggle.com first (Store Sales - Time Series For
 	kaggle competitions download -c store-sales-time-series-forecasting -p data/raw
 	cd data/raw && unzip -o store-sales-time-series-forecasting.zip
 run:
+	@test -f data/raw/train.csv || $(MAKE) data
 	python -m src.run
 test:
 	python -m pytest -q

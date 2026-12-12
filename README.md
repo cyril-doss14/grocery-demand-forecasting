@@ -1,34 +1,36 @@
-# Grocery demand forecasting
+# Grocery Demand Forecasting
 
-Forecasts daily sales for every store and product family of an Ecuadorian supermarket chain 16 days ahead, compares a **seasonal naive** baseline with a **LightGBM** model, and turns forecast error into money: how much stock you'd be short or left with if you ordered exactly the forecast.
+A demand backtest comparing LightGBM against a seasonal baseline.
+
+## Key results
+
+<!-- KEY:START -->
+| Metric | Value |
+|---|---:|
+| Seasonal baseline RMSLE | 0.596 |
+| LightGBM RMSLE | 0.292 |
+| Simulated cost reduction | 32.0% |
+<!-- KEY:END -->
+
+![Held-out demand forecast and model feature importance](results/forecast.png)
+
+[![GitHub Actions](https://github.com/cyril-doss14/grocery-demand-forecasting/actions/workflows/ci.yml/badge.svg)](https://github.com/cyril-doss14/grocery-demand-forecasting/actions/workflows/ci.yml) ![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB) [![MIT licence](https://img.shields.io/badge/Licence-MIT-28704A)](LICENSE)
+
+## Problem
+
+Estimate grocery demand at the ordering horizon and quantify the trade-off between shortages and excess stock.
 
 ## Data
 
-Kaggle's [Store Sales – Time Series Forecasting](https://www.kaggle.com/competitions/store-sales-time-series-forecasting) (Corporación Favorita): daily sales for 54 stores × 33 product families from 2013 to August 2017, with the number of items on promotion. Join the competition on Kaggle, then `make data`.
+[Corporación Favorita Store Sales](https://www.kaggle.com/competitions/store-sales-time-series-forecasting) contains historical sales across store and product families.
 
 ## Approach
 
-- **Honest horizon**: forecasting 16 days ahead means the newest sales you can use for day *t* are from *t−16*. All lags and rolling means are built from sales shifted by at least 16 days, and a unit test checks it.
-- **Baseline**: seasonal naive, same weekday from the most recent week you're allowed to see.
-- **Model**: one global LightGBM across all series with a Tweedie objective (lots of zeros and skew), using store, family, promotions, calendar, paydays (15th and month end), lags and rolling means.
-- **Test**: the last 28 days are held out.
-- **Metrics**: RMSLE (the competition metric), WAPE, fill rate, and a stock-out cost where a lost sale costs 1 unit of margin and a leftover unit costs 0.4.
-
-## Run it
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-make setup
-make data
-make run    # writes results/ and updates this README
-make test
-```
+Use only sales lags available at the forecast horizon. Score the held-out window with RMSLE, WAPE and a simulated ordering cost.
 
 ## Results
 
 <!-- RESULTS:START -->
-### Results
-
 Last 28 days held out, forecasting 16 days ahead (only sales at least 16 days old are used as features).
 
 | model          |   rmsle |   wape |   fill_rate |   units_short |   units_over |        cost |
@@ -49,11 +51,31 @@ Best and worst product families (WAPE):
 | BOOKS                      |        2.773 |       0.612 |
 | SCHOOL AND OFFICE SUPPLIES |        0.971 |       0.765 |
 
-![forecast](results/forecast.png)
 
 Verified on the full 3,000,888-row Corporación Favorita training file. Four tests passed. This is a rolling 16-day-ahead backtest over the final 28 days. The cost is simulated using the stated assumptions.
 <!-- RESULTS:END -->
 
-## Why the cost view
+## What I'd do next
 
-A forecast that's 5% better on WAPE is abstract. "Ordering from this model leaves us short on X fewer units and wastes Y fewer" is what a store operations team acts on. The cost weights are assumptions you can change in `src/metrics.py`.
+Add rolling-origin backtests across multiple seasons and compare cost assumptions by product family.
+
+## How to run
+
+Join the Kaggle competition and configure your Kaggle credentials before `make data`, or supply the original `data/raw/train.csv` directly.
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+make setup
+make data
+make run
+make test
+```
+
+Metrics and charts go to `results/`. Runs update the results in this README.
+
+## What I learned
+
+- I shift sales features far enough back to respect the forecast horizon.
+- I report errors alongside an ordering-cost scenario.
+- I inspect product-family results because an aggregate average can hide poor forecasts.
