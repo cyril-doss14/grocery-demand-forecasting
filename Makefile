@@ -9,3 +9,7 @@ run:
 	python -m src.run
 test:
 	python -m pytest -q
+
+.PHONY: demo-data
+demo-data:
+	python -m src.demo

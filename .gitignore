@@ -12,3 +12,7 @@ models/
 *.parquet
 *.joblib
 .DS_Store
+
+!/app/data/
+!/app/data/**
+/app/data/forecasts.csv.gz
